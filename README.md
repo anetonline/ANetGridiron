@@ -1,7 +1,6 @@
 # ANetGridiron 2.0
 
 **Football for BBS systems** - by StingRay, A-Net Online BBS
-(telnet `bbs.a-net.online:1337`, web `a-net.fyi`)
 
 ![The front page](docs/images/title.png)
 
