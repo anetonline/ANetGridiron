@@ -65,7 +65,30 @@ static void options(void)
 enum { M_SEASON, M_DAILY, M_VERSUS, M_FUN, M_LEADERS, M_TROPHIES, M_LOBBY, M_OPTIONS, M_HELP, M_QUIT, ITEMS };
 static int s_over;
 static void hover(void) { int k = hot_at(g_mouse_x, g_mouse_y); if (k >= 500 && k < 500 + ITEMS) s_over = k - 500; }
-static int over(void) { return s_over >= 0; }
+/* The line above the menu: who else is around, on any A-Net BBS */
+static char s_around[100];
+static int s_around_hot;                                    /* somebody wants a game */
+static int around(void)                                     /* 1: it has changed */
+{
+    char b[100] = "", who[40], bbs[70];
+    int players, boards, chatting, mine = 0, n = versus_look(who, sizeof who, bbs, sizeof bbs, &mine), hot = n > 0, was = s_around_hot;
+    chat_counts(&players, &boards, &chatting); players--;       /* they count us, too */
+    if (mine) snprintf(b, sizeof b, "Your game against %.24s is still on! Press P to get back to it.", who);
+    else if (n == 1) snprintf(b, sizeof b, "%.24s of %.28s wants a game! Press P to play.", who, bbs);
+    else if (n > 1) snprintf(b, sizeof b, "%d coaches want a game! Press P to play one.", n);
+    else if (chat_on() && players == 0) snprintf(b, sizeof b, "Nobody else is online right now.");
+    else if (chat_on() && players > 0) {
+        snprintf(b, sizeof b, "%d other caller%s online in A-Net games", players, players == 1 ? "" : "s");
+        if (boards > 1) snprintf(b + strlen(b), sizeof b - strlen(b), ", on %d BBSes", boards);
+        if (chatting) snprintf(b + strlen(b), sizeof b - strlen(b), ", %d in chat", chatting);
+        strcat(b, ".");
+    }
+    if (!strcmp(b, s_around)) return 0;
+    snprintf(s_around, sizeof s_around, "%s", b); s_around_hot = hot;
+    if (hot && !was) snd_sfx(SFX_WHISTLE);
+    return 1;
+}
+static int over(void) { return around() || s_over >= 0; }
 static void front(void)
 {
     static const char *const T[ITEMS] = { " Season", " Daily Challenge", " Play a caller", " Exhibition", " Leaders", " Trophy case", " Chat", " Options", " How to play", " Quit" }, HOT[] = "SDPELTCOHQ";
@@ -78,11 +101,12 @@ static void front(void)
             if (c->team < 0) snprintf(b, sizeof b, "Welcome, %.40s! Pick a team and take them to the A-Net Bowl.", g_name);
             else if (c->playing) snprintf(b, sizeof b, "Coach %.40s, your game is waiting: %s %d, %s %d.", g_name, g_team[c->g.team[0]].name, c->g.score[0], g_team[c->g.team[1]].name, c->g.score[1]);
             else snprintf(b, sizeof b, "Coach %.40s   %s %d-%d%s", g_name, g_team[c->team].name, c->table[c->team].w, c->table[c->team].l, c->drill_on == 2 ? "" : "   Today's challenge is waiting.");
-            scr_center(18, b, ATTR(LCYAN, BLACK));
+            scr_center(17, b, ATTR(LCYAN, BLACK));
             ui_footer("~Arrows   ~Enter choose");
             scr_printf(74, 24, ATTR(DGRAY, BLACK), "%s", "v" GRID_VERSION); fresh = 0;
         }
         for (i = 0; i < ITEMS; i++) { char b[24]; static const int X[ITEMS] = { 5, 16, 36, 54, 68, 5, 22, 32, 45, 62 }, W[ITEMS] = { 9, 17, 15, 12, 10, 14, 7, 10, 14, 7 }; int x = X[i], y = i < 5 ? 20 : 22; snprintf(b, sizeof b, "%-*s", W[i], T[i]); ui_word(x, y, b, W[i], 2, i == sel); hot_area(x, y, W[i], 1, 500 + i); }
+        around(); scr_fill(1, 18, 80, 1, ' ', ATTR(GRAY, BLACK)); scr_center(18, s_around, ATTR(s_around_hot ? YELLOW : LGREEN, BLACK));
         st_show(); scr_flush(); s_over = -1; g_ui_hover = hover; g_ui_tick = over;
         k = ui_key(IDLE_MS);
         if (k == KEY_TICK) { if (s_over >= 0) sel = s_over; continue; }
@@ -138,6 +162,7 @@ static int name_used(const char *n) { return coach_exists(n); }
 static void name_moved(const char *from, const char *to) { coach_rename(from, to); }
 static void before_exit(void)                               /* a dropped line and an expired time limit come here too */
 {
+    versus_done();
     chat_stop();
     snd_stop();
     caps_stop();

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Coach against coach: two doors on two BBSes and a match server, all on this computer.
 
-    tests/versus.py anetgridiron-fast [--other PROGRAM] [full back quit gone restart clock]
+    tests/versus.py anetgridiron-fast [--other PROGRAM] [full back quit gone restart clock menu]
 
 full: a whole game, one in HD and one in plain ANSI; back: each side loses the line
 and calls back; quit; gone: hangs up for good; restart: the match server goes down
-in the middle; clock: nobody picks, the coach does.  --other: Bob's program, when
+in the middle; clock: nobody picks, the coach does; menu: the front page says who wants a game.  --other: Bob's program, when
 it's a different one; a .exe runs under Wine (see tests/wine_caller.c)."""
 import atexit, json, os, random, re, shutil, sqlite3, sys, tempfile, time
 sys.dont_write_bytecode = True
@@ -17,8 +17,8 @@ args = sys.argv[1:]
 other = None
 if "--other" in args:
     i = args.index("--other"); other = args[i + 1]; del args[i:i + 2]
-n = next((i for i, a in enumerate(args) if a in ("full", "back", "quit", "gone", "restart", "clock")), len(args))
-cmd, which = args[:n], args[n:] or ["full", "back", "quit", "gone", "restart", "clock"]
+n = next((i for i, a in enumerate(args) if a in ("full", "back", "quit", "gone", "restart", "clock", "menu")), len(args))
+cmd, which = args[:n], args[n:] or ["full", "back", "quit", "gone", "restart", "clock", "menu"]
 if not cmd:
     sys.exit(__doc__)
 top = tempfile.mkdtemp(prefix="grid-versus-")
@@ -40,8 +40,10 @@ class Side:
         self.name, self.hd, self.seen, self.last = name, hd, "", 0
         self.call()
 
-    def call(self):
-        self.c = Call(self.cmd, hd=self.hd, name=self.name); self.c.front(); self.c.key(b"P")
+    def call(self, key=b"P"):
+        self.c = Call(self.cmd, hd=self.hd, name=self.name); self.c.front()
+        if key:
+            self.c.key(key)
 
     def press(self, keys):
         """read what came, and press one of keys (if any) now and then"""
@@ -154,6 +156,19 @@ def clock():
     on(a, b, lambda: all("You called" in x.c.text() for x in (a, b)), 60, ("", ""))     # stands still, and the other one says so instead
     print("  ok: both coaches pick when time's up", flush=True)
     bye(a, b); hub.stop()
+
+
+def menu():
+    hub = Hub(); a, b = Side(hub, "One", "Ann"), Side(hub, "Two", "Bob")
+    a.c.until("Nobody right now", 60, "Ann in the lobby"); a.c.key(b"W"); a.c.until("on the list", 20, "Ann waits")
+    b.c.until("Ann", 20, "Bob's list has Ann"); b.c.key(b"Q")
+    b.c.until("Ann of One wants a game! Press P", 30, "Bob's front page, too"); b.c.key(b"P")
+    b.c.until("Waiting for a game.*Ann", 20, "and P goes there"); b.c.key(b"\r")
+    for x in (a, b):
+        x.c.until("KICKOFF", 30, x.name + " kicks off")
+    b.c.hang_up(); b.call(None); b.c.also = [a.c]
+    b.c.until("Your game against Ann is still on", 30, "Bob called back, and is told"); b.c.key(b"P")
+    b.c.until("KICKOFF|Picking up where", 30, "back in it"); bye(a, b); hub.stop()
 
 
 for w in which:

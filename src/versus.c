@@ -385,6 +385,32 @@ static int gone_wrong(long st)
     scr_center(12, "The sysop can check hub/sync.json, or ask the hub's sysop.", ATTR(GRAY, BLACK)); ui_footer("~Enter"); scr_flush(); ui_key(IDLE_MS);
     return 0;
 }
+static int s_look = -1, s_look_mine;                         /* what the front page shows */
+static uint64_t s_look_next;
+int versus_look(char *who, size_t n, char *bbs, size_t m, int *mine)
+{
+    static int tried, open;
+    static char s_who[40], s_bbs[70];
+    char *r, rest[400], name[80], id[40];
+    long st;
+    if (!tried) { tried = 1; open = line_open() && hub_json_escape(g_name, name, sizeof name); }
+    if (!open) return -1;
+    if (answered(&r, &st)) {
+        s_look_next = term_now() + (st == 200 ? 15000 : st ? 300000 : 60000);          /* refused: hardly ask again */
+        if (st == 200 && r) {
+            str(r, "match", id, sizeof id); s_look_mine = id[0] ? 2 : 0; s_look = id[0] ? 1 : (int)num(r, "waiting", 0);
+            str(r, id[0] ? "player" : "w0player", s_who, sizeof s_who); str(r, id[0] ? "bbs" : "w0bbs", s_bbs, sizeof s_bbs);
+        } else s_look = s_look_mine = 0;
+        free(r);
+    }
+    if (!s_busy && term_now() >= s_look_next && hub_json_escape(g_name, name, sizeof name)) {
+        snprintf(rest, sizeof rest, ",\"player\":\"%.64s\",\"caller\":\"%s\",\"team\":%d,\"ver\":%d", name, s_caller, g_coach.team < 0 ? 0 : g_coach.team, TAPE_VER);
+        ask("enter", rest); s_look_next = term_now() + 15000;
+    }
+    snprintf(who, n, "%s", s_who); snprintf(bbs, m, "%s", s_bbs); *mine = s_look_mine;
+    return s_look;
+}
+void versus_done(void) { char *r; long st; int i; for (i = 0; s_busy && i < 60; i++) { if (answered(&r, &st)) free(r); else term_sleep(50); } }
 void office_versus(void)
 {
     char rest[400], name[80], *r = NULL, id[12][20], who[12][40], from[12][70];
@@ -439,5 +465,5 @@ void office_versus(void)
         else if (k == 'B') { board(); fresh = 1; }
         else if (k == 'Q' || k == KEY_ESC) break;
     }
-    free(r); leave_hub("");
+    free(r); leave_hub(""); s_look = -1; s_look_mine = 0; s_look_next = 0;
 }

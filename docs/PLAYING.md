@@ -55,6 +55,9 @@ wins are extra.
 
 ## Play a caller
 
+The line above the menu on the front page says how many other callers are in
+A-Net games right now. When a coach is waiting for a game, it says who: press P.
+
 `P` on the front page. Press `W` to wait for a game, or pick somebody who's
 waiting and press Enter. You can be on two different BBSes or on the same one.
 

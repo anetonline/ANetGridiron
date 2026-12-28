@@ -16,7 +16,8 @@
   pick one of 7 and make the tackle. Or let your team play it by itself.
 - **Play a caller, live.** Two coaches on any two A-Net BBSes call their plays in
   secret; when both are in, the play runs on both screens. A slow line is no
-  handicap, and a dropped one doesn't lose the game.
+  handicap, and a dropped one doesn't lose the game. The front page says who else
+  is online, and when somebody is waiting for a game.
 - **Seasons:** 12 teams, eight games, playoffs and the A-Net Bowl. Practice
   between games makes your team better. Three levels.
 - **Daily Challenge:** one last drive, the same for every coach on every BBS.
