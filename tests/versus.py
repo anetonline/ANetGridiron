@@ -44,10 +44,10 @@ class Side:
         self.c = Call(self.cmd, hd=self.hd, name=self.name); self.c.front(); self.c.key(b"P")
 
     def press(self, keys):
-        """read what came, and press one of keys now and then"""
+        """read what came, and press one of keys (if any) now and then"""
         if not self.c.read():
             self.c.fail(self.name + "'s door hung up")
-        if time.time() - self.last > .15:
+        if keys and time.time() - self.last > .15:
             self.last = time.time()
             self.c.s.sendall(R.choice(keys))
 
@@ -149,9 +149,9 @@ def restart():
 
 
 def clock():
-    hub = Hub(); a, b = kickoff(hub)
-    for x in (a, b):
-        x.c.until("You called", 60, x.name + "'s coach picks when time's up")
+    hub = Hub(); a, b = kickoff(hub)                                            # both are read all the time: a door nobody reads from
+    on(a, b, lambda: all("You called" in x.c.text() for x in (a, b)), 60, ("", ""))     # stands still, and the other one says so instead
+    print("  ok: both coaches pick when time's up", flush=True)
     bye(a, b); hub.stop()
 
 
