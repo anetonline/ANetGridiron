@@ -1,0 +1,38 @@
+A-NET MATCH SERVER
+
+For the sysop of the A-Net hub only.  Other BBSes need nothing but the game
+and their usual enrollment.  Python 3 and its standard library, like the lobby.
+
+The quick way: copy this folder to the hub and run  sudo python3 install.py
+It finds the account and files the lobby uses, shows what it would change and
+asks first.  If port 3022 is taken, it uses a free one (3032 and up).
+--look only looks, --undo takes it out again.  By hand:
+
+1. It has to read the score hub's enrollment file, so run it as the account
+   the lobby (anet-chat) runs as.  See: systemctl cat anet-chat
+   Put that account in User= and Group= of anet-match.service.
+
+2. sudo install -d -m 755 /opt/anet-match /etc/anet-match
+   sudo install -m 644 match_hub.py /opt/anet-match/match_hub.py
+   sudo install -m 600 match-hub.example.json /etc/anet-match/match-hub.json
+   Give match-hub.json to the same account (chown), and set score_config in it
+   to the same path the lobby's chat-hub.json has.
+
+3. sudo install -m 644 anet-match.service /etc/systemd/system/
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now anet-match
+   curl --fail http://127.0.0.1:3022/health
+
+4. Back up the nginx file with the chat.a-net.online HTTPS server, add
+   nginx-match.conf's location to that server {}, then:
+   sudo nginx -t && sudo systemctl reload nginx
+   Don't open port 3022 to the outside.
+
+A game under way lives in memory: restarting the server ends the games being
+played, and they count for nobody.  Finished games are in match.sqlite.
+"match_disabled": true on a peer keeps that BBS out.
+
+What is trusted: every request is signed by its BBS.  A pick is told to nobody
+until both are in.  The door of the coach who was waiting plays the play out,
+so a sysop who rewrites the game itself could bend a result; games are kept
+apart from the season scores, and only three a day count for the same two.

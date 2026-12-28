@@ -1,0 +1,9 @@
+{
+  "listen": "127.0.0.1",
+  "port": 3022,
+  "database": "/var/lib/anet-match/match.sqlite",
+  "score_config": "/opt/anet-scorehub/hub.json",
+  "gone_seconds": 120,
+  "stall_seconds": 90,
+  "counted_per_pair_per_day": 3
+}

@@ -1,0 +1,11 @@
+# ANetGridiron settings.  Copy this file to anetgridiron.cfg, beside the program.
+# Every line is optional: what's shown is what you get without it.
+
+# Your BBS's name, shown in the bulletins
+bbs_name=My BBS
+
+# Season games each caller may start a day (1 to 50; a day starts at midnight UTC).
+# Exhibitions, the Daily Challenge and games against other callers aren't counted.
+# A higher number can't help a score that's shared with other BBSes: only the
+# first three games of a coach's day count there, on every BBS.
+games_per_day=3

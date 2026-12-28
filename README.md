@@ -1,0 +1,59 @@
+# ANetGridiron 2.0
+
+**Football for BBS systems** - by StingRay, A-Net Online BBS
+(telnet `bbs.a-net.online:1337`, web `a-net.fyi`)
+
+![The front page](docs/images/title.png)
+
+| | |
+|---|---|
+| ![A play in HD](docs/images/play.png) | ![The same game in 16 colors](docs/images/play-16.png) |
+| On the field in HD (SyncTERM 2.0) | The same game in 16 colors |
+| ![The chalkboard](docs/images/plays.png) | ![Playing another caller](docs/images/versus.png) |
+| The chalkboard | Against a caller on another BBS |
+
+- **You're the coach and the players.** Call one of 12 plays from the chalkboard,
+  then throw the pass, steer the runner and kick the ball yourself. On defense,
+  pick one of 7 and make the tackle. Or let your team play it by itself.
+- **Play a caller, live.** Two coaches on any two A-Net BBSes call their plays in
+  secret; when both are in, the play runs on both screens. A slow line is no
+  handicap, and a dropped one doesn't lose the game.
+- **Seasons:** 12 teams, eight games, playoffs and the A-Net Bowl. Practice
+  between games makes your team better. Three levels.
+- **Daily Challenge:** one last drive, the same for every coach on every BBS.
+- **InterBBS leaderboards** through the A-Net Score Hub, made so that no BBS's
+  settings can help a score.
+- **A computer coach who pays attention:** call the same play all day and it
+  stops working.
+- **HD pictures, music and sounds** in SyncTERM 2.0; 24-bit, 256 and 16 colors
+  everywhere else. Mouse or keys.
+- **Every play is saved before you see how it ends.** A dropped call loses nothing.
+- One program, nothing else to install. Windows 32- and 64-bit, Linux x86-64,
+  Raspberry Pi (ARM64), FreeBSD and macOS. DOOR32.SYS and every other drop file
+  [OpenDoors](https://github.com/RealDeuce/OpenDoors) understands.
+
+## Installing
+
+Get the file for your system from the
+[releases](https://github.com/anetonline/ANetGridiron/releases), unpack it into a
+folder of its own, and point your BBS at it:
+
+    anetgridiron -D path/to/door32.sys
+    anetgridiron -L                             try it in your own terminal
+    anetgridiron -hub enroll "Your BBS Name"    join the leaderboards and live games (optional)
+
+| Document | For |
+|---|---|
+| [Installation](docs/INSTALLATION.md) | sysops |
+| [InterBBS](docs/INTERBBS_SETUP.md) | shared scores, live games |
+| [Playing](docs/PLAYING.md) | callers |
+| [Building](docs/BUILDING.md) | programmers |
+
+Never commit `hub/sync.json`, player data or `data/`.
+
+## License
+
+ANetGridiron is released under the MIT license, copyright (c) 2026 Jerry Reed
+(StingRay): see [LICENSE](LICENSE). OpenDoors is under the GNU LGPL 2.1: see
+[THIRD-PARTY.txt](THIRD-PARTY.txt). All art, music and sounds were made for
+this game.

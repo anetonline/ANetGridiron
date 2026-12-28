@@ -1,0 +1,22 @@
+[Unit]
+Description=A-Net match server (live games between callers)
+After=network.target
+
+[Service]
+Type=simple
+User=anet-chat
+Group=anet-chat
+WorkingDirectory=/opt/anet-match
+ExecStart=/usr/bin/python3 /opt/anet-match/match_hub.py --config /etc/anet-match/match-hub.json
+Restart=on-failure
+RestartSec=3
+StateDirectory=anet-match
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/anet-match
+
+[Install]
+WantedBy=multi-user.target

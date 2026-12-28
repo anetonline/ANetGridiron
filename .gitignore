@@ -1,0 +1,16 @@
+build*/
+releases/
+from-pc/
+old-src/
+dev/
+/data/
+/saves/
+/hub/*
+!/hub/match_hub.py
+!/hub/match-hub.example.json
+!/hub/anet-match.service
+!/hub/nginx-match.conf
+!/hub/DEPLOYMENT.txt
+!/hub/install.py
+anetgridiron.cfg
+__pycache__/
