@@ -61,6 +61,7 @@ def kickoff(hub, hd=None):
         x.c.until("Nobody right now|Waiting for a game", 60, x.name + " in the lobby")
     a.c.key(b"W"); a.c.until("on the list", 20, "Ann waits")
     b.c.until("Ann", 20, "Bob sees Ann"); b.c.key(b"\r")
+    a.c.also, b.c.also = [b.c], [a.c]
     for x in (a, b):
         x.c.until("KICKOFF", 30, x.name + " kicks off")
     return a, b
@@ -113,7 +114,7 @@ def full():
     if b"SyncTERM:P;" not in a.c.raw or b"\x1b_" in b.c.raw:
         a.c.fail("Ann should have HD, Bob not")
     for x in (a, b):
-        x.c.until("Waiting for a game", 30, x.name + " back in the lobby", press=b"\r")
+        x.c.walk("Waiting for a game", 60, x.name + " back in the lobby", after=OVER)
     a.c.key(b"B"); a.c.until("Won Lost Tied.*Bob", 20, "on the board")
     bye(a, b); hub.stop()
 
@@ -125,7 +126,7 @@ def back():
         x.c.hang_up(); t = time.time()
         while time.time() - t < 3:
             o.press(PICKS)
-        x.call(); x.c.until("Picking up where you left off", 60, x.name + " called back"); s = finals(*p)
+        x.call(); x.c.also, o.c.also = [o.c], [x.c]; x.c.until("Picking up where you left off", 60, x.name + " called back"); s = finals(*p)
         check([(q[2], q[3]) for q in record(hub)] == [s], "and it ended %d - %d for both" % s)
         bye(*p); hub.stop()
 
@@ -138,7 +139,7 @@ def quit():
 
 def gone():
     hub = Hub(gone_seconds=8); a, b = kickoff(hub); on(a, b, lambda: "thinking" in b.c.text() or "READY" in b.c.text(), 60)
-    b.c.hang_up(); a.c.until("left the game. You win", 60, "Ann wins when Bob stays away", press=b"\r"); bye(a); hub.stop()
+    b.c.hang_up(); a.c.also = []; a.c.until("left the game. You win", 60, "Ann wins when Bob stays away", press=b"\r"); bye(a); hub.stop()
 
 
 def restart():

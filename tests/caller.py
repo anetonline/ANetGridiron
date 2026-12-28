@@ -12,7 +12,7 @@ class Call:
         if hd:                                        # and from a long path: OpenDoors has room for 59 characters
             self.cwd = os.path.join(self.dir, "a-folder-with-a-long-name-" * 3)
             os.mkdir(self.cwd)
-        self.name = name
+        self.name, self.also = name, []               # also: other calls to read while this one waits
         self.hd, self.raw, self.new, self.held, self.files = hd, b"", b"", b"", set()
         lis = socket.create_server(("127.0.0.1", 0))
         env = dict(os.environ, **(env or {}))
@@ -97,12 +97,38 @@ class Call:
         while time.time() < end:
             if not self.read(0.1):
                 self.fail("%s: the door hung up" % what)
+            for o in self.also:                       # a door nobody reads from stands still
+                o.read()
             if want() if callable(want) else re.search(want, self.text()):
                 print("  ok:", what, flush=True)
                 return
             if press and time.time() - last > .15:
                 last = time.time()
                 self.s.sendall(press)
+        self.fail("%s: not within %d seconds" % (what, secs))
+
+    def walk(self, want, secs, what, key=b"\r", after=None):
+        """through the pages to want: look first, then one key, and only when the page is all there.
+        A key too many would be taken by the page after it.  after: what came before that isn't news"""
+        end = time.time() + secs
+        while time.time() < end:
+            t = time.time()
+            while not self.new and time.time() - t < 10:
+                if not self.read(0.1):
+                    self.fail("%s: the door hung up" % what)
+            t, n = time.time(), -1
+            while len(self.new) != n and time.time() - t < 5:
+                n = len(self.new)
+                self.read(0.5)
+                for o in self.also:
+                    o.read()
+            t = self.text()
+            if after:
+                t, after = t[max([m.start() for m in re.finditer(after, t)], default=0):], None
+            if re.search(want, t):
+                print("  ok:", what, flush=True)
+                return
+            self.key(key)
         self.fail("%s: not within %d seconds" % (what, secs))
 
     def text(self):
