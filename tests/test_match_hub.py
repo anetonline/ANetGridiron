@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The match server by itself: who gets in, secret picks, replays, forfeits, the board."""
-import hashlib, hmac, json, os, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
+import hashlib, hmac, http.client, json, os, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hub"))
 import match_hub
@@ -142,7 +142,9 @@ class Doorman(Case):
             self.assertEqual(self.hub.raw(b, "0" * 64)[0], 400, b[:20])
         for m in ([], {}, 5, None):
             self.assertEqual(c.ask("poll", match=m, turn=0)[0], 400, m)
-        self.assertEqual(self.hub.raw(b"x" * 140000, "")[0], 413)
+        big = http.client.HTTPConnection("127.0.0.1", self.hub.port, timeout=20)        # refused by its size alone, so none of it is sent:
+        big.putrequest("POST", "/v1/match"); big.putheader("Content-Length", "140000"); big.endheaders()    # it may hang up on the rest
+        self.assertEqual(big.getresponse().status, 413); big.close()
         self.assertEqual(self.hub.raw(b"{}", "", "/v1/other")[0], 404)
         self.assertEqual(Coach(self.hub, "One", "Eve`").ask("enter")[0], 400)
         self.assertEqual(c.ok("offer", on=0)["waiting"], 0)                    # and it's still on its feet

@@ -51,7 +51,10 @@ jobs:
         with:
           release: "14.5"
           usesh: true
-          prepare: pkg install -y cmake python3 curl
+          # sqlite3 (for the match server's tests) is a package of its own there, named after the Python version
+          prepare: |
+            pkg install -y cmake python3 curl
+            pkg install -y "$(python3 -c 'import sys; print("py%d%d-sqlite3" % sys.version_info[:2])')"
           run: |
             set -e
             cmake -S . -B build-freebsd "-DCMAKE_EXE_LINKER_FLAGS=-static -s"

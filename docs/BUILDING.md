@@ -75,7 +75,7 @@ name in local mode.
 | `season` | the door, built not to wait for the eye: a Daily Challenge and a season game, a caller who keeps hanging up |
 | `versus` | two doors on two BBSes and a match server: a whole game, lost lines, quitting, forfeits, the server going down, the pick clock |
 
-They need Python 3 and `curl`. `AG_SANITIZE` runs them all with the address and
+They need Python 3 and `curl`; on FreeBSD also Python's sqlite3 (`py312-sqlite3` for Python 3.12). `AG_SANITIZE` runs them all with the address and
 undefined-behavior sanitizers.
 
 ## Art and sound
