@@ -95,6 +95,7 @@ static int ask_play(Game *g, int offense)
     static const Extra X[] = { { 'F', P_FIELDGOAL, "~Field goal" }, { 'P', P_PUNT, "~Punt" }, { 'K', P_KNEEL, "~Kneel" }, { 'S', P_SPIKE, "~Spike" } };
     int n = offense ? OFF_PLAYS : DEF_PLAYS, sel = last[!offense], k, i, fresh = 1, was = -1, shown = 0;
     s_over = -1;
+    uint64_t opened = term_now();
     for (;;) {
         if (fresh) {
             ui_forget(); st_picture_at(offense ? PIC_OFFENSE : PIC_DEFENSE, 3); match_scoreboard(g);
@@ -118,6 +119,8 @@ static int ask_play(Game *g, int offense)
         k = ui_key(IDLE_MS);
         if (k == KEY_TICK) { if (s_over < n && s_over != sel) { card(sel, 0, offense); sel = s_over; card(sel, 1, offense); } s_over = -1; continue; }
         if (k == KEY_NONE) return ASK_GONE;
+        /* a gamepad's A or B meant for the play that just ended: not a call, and not a way out */
+        if (term_pad_here() && term_now() - opened < 1000 && (k == KEY_ENTER || k == ' ' || k == KEY_ESC)) { opened = term_now(); continue; }
         i = sel;
         if (k == KEY_LEFT) i = sel ? sel - 1 : n - 1; else if (k == KEY_RIGHT) i = (sel + 1) % n;
         else if (k == KEY_UP) i = sel >= 4 ? sel - 4 : sel; else if (k == KEY_DOWN) i = sel + 4 < n ? sel + 4 : sel;
@@ -172,6 +175,8 @@ static void take_kick(Game *g, Sim *s, int guide)
 /* ------------------------------------------------------------------ */
 /*  A play                                                             */
 /* ------------------------------------------------------------------ */
+/* a gamepad: A snaps, the other buttons throw to receivers 1 to 5; on defense A dives and B ('1') switches */
+static const int PAD_KEYS[][2] = { { 305, '1' }, { 308, '2' }, { 307, '3' }, { 310, '4' }, { 311, '5' }, { 0, 0 } };
 static void steering(SimInput *in, int k)
 {
     static uint64_t until; static int dx, dy;
@@ -180,6 +185,7 @@ static void steering(SimInput *in, int k)
     if (term_held(HOLD_RIGHT)) in->dx++;
     if (term_held(HOLD_UP)) in->dy--;
     if (term_held(HOLD_DOWN)) in->dy++;
+    if (!in->dx) in->dx = term_stick() < -.45f ? -1 : term_stick() > .45f ? 1 : 0;
     if (in->dx || in->dy) { until = 0; return; }
     /* a terminal that doesn't tell when a key is let go: it counts a while */
     if (k == KEY_LEFT || k == KEY_RIGHT) { dx = k == KEY_LEFT ? -1 : 1; if (term_now() > until) dy = 0; until = term_now() + 650; }
@@ -207,19 +213,21 @@ static int live(Game *g, Sim *s, int hands)                 /* 0: the caller is 
     Report dummy;
     (void)dummy;
     ui_forget(); term_mouse(g_prefs.mouse ? MOUSE_CLICKS : MOUSE_OFF); g_ui_raw_click = 1; field_enter(g); field_center(g, s); match_scoreboard(g); term_pace_reset(); s_key = 0;
-    term_hold_start();
+    term_pad_map(PAD_KEYS); term_hold_start();
     snprintf(b, sizeof b, "%s", mine || kick ? g_off_play[s->off].name : g_def_play[s->def].name); low_line(b, ATTR(YELLOW, BLACK));
     if (hands && kick && mine) take_kick(g, s, 1);
     else if (hands) {
         if (mine && pass) receivers(g);
-        if (mine) ui_footer(pass ? "~Space snap, then ~1-~5 throw to him   ~6 throw it away   ~Arrows move   ~Auto" : "~Space snap, then steer the runner with the ~Arrows   ~Auto");
+        if (mine && term_pad_here()) ui_footer(pass ? "~A snap, then ~B ~X ~Y ~LB ~RB throw to 1 2 3 4 5   the stick moves" : "~A snap, then steer the runner with the stick");
+        else if (mine) ui_footer(pass ? "~Space snap, then ~1-~5 throw to him   ~6 throw it away   ~Arrows move   ~Auto" : "~Space snap, then steer the runner with the ~Arrows   ~Auto");
+        else if (term_pad_here()) ui_footer(kick ? "The stick steers your returner" : "The stick moves your man   ~A dive   ~B switch to the nearest man");
         else ui_footer(kick ? "~Arrows steer your returner   ~Auto" : "~Arrows move   ~Space dive   ~S switch to the nearest man   ~Auto");
         for (t0 = term_now(); term_online(); ) {            /* lined up */
             field_frame(g, s, hands, mine && pass, 0); scr_flush(); term_pace_sent(); pace(60); k = key();
             if (mine && (k == ' ' || k == KEY_ENTER || k == KEY_CLICK)) break;
             if (k == 'A') { s_auto = 1; s->you = -1; hands = 0; break; }
             if (!mine && term_now() - t0 > T_(1300)) break;
-            if (!mine && k == 'S') { in = (SimInput){ 0 }; s->you = s->you == LB2 ? LB1 : s->you == LB1 ? LB3 : s->you == LB3 ? S1 : LB2; }
+            if (!mine && (k == 'S' || k == '1')) { in = (SimInput){ 0 }; s->you = s->you == LB2 ? LB1 : s->you == LB1 ? LB3 : s->you == LB3 ? S1 : LB2; }
             if (term_now() - t0 > (uint64_t)(IDLE_MS / 3)) { s_auto = 1; s->you = -1; hands = 0; break; }
         }
     } else for (t0 = term_now(); term_online() && term_now() - t0 < T_(600); ) { field_frame(g, s, 0, 0, 0); scr_flush(); term_pace_sent(); pace(60); }
@@ -236,7 +244,7 @@ static int live(Game *g, Sim *s, int hands)                 /* 0: the caller is 
                 int m = tags ? field_man_at(g, s, g_mouse_x, g_mouse_y) : 0;
                 if (m && !s->thrown) in.throw_to = m; else if (!mine) in.dive = 1;
             }
-            if (!mine || s->res.picked) { if (k == ' ') in.dive = 1; if (k == 'S' || k == '\t') in.swap = 1; }
+            if (!mine || s->res.picked) { if (k == ' ') in.dive = 1; if (k == 'S' || k == '\t' || k == '1') in.swap = 1; }
             if (k == 'A') { s_auto = 1; s->you = -1; hands = 0; }
         }
         steps = (int)((term_now() - t0) / (uint64_t)step_ms()) - done;

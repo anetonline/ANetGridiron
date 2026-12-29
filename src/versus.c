@@ -195,8 +195,10 @@ static int nearest(int play, int offense) { int i; if (offense && play >= OFF_PL
 static const char *pick_name(int p, int offense) { return (offense ? g_off_play : g_def_play)[p & 63].name; }
 static int certain(void)                                    /* leave in the middle? */
 {
-    ui_page(" LEAVE "); scr_center(10, "If you leave now, the game goes to the other coach. Leave?", ATTR(WHITE, BLACK)); ui_footer("~Yes   ~No"); scr_flush();
-    return ui_key(15000) == 'Y';
+    int k;
+    ui_page(" LEAVE "); scr_center(10, "If you leave now, the game goes to the other coach. Leave?", ATTR(WHITE, BLACK)); ui_footer(term_pad_here() ? "~A yes   ~B no" : "~Yes   ~No"); scr_flush();
+    term_pad_ask(1); k = ui_key(15000); term_pad_ask(0);
+    return k == 'Y';
 }
 /* Until both are in (home), or the tape is here (away).  0: it's over, or the caller is gone. */
 static int pick(const Game *g, const char *last)

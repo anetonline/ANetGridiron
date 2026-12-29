@@ -4,7 +4,7 @@
 # directory is missing is skipped.  Usage: util/make_release.sh [version]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VER="${1:-2.0.2}"
+VER="${1:-2.1.0}"
 NAME="anetgridiron_v$VER"
 REL="releases/$NAME"
 rm -rf "$REL"

@@ -43,6 +43,17 @@ twice, first for power, then for aim. Green is good.
 
 The other coach remembers what you call, on both sides of the ball. Mix it up.
 
+## With a gamepad
+
+Plug one in before you start or while you play (it takes the newest SyncTERM
+2.0). In the menus the stick or the pad picks, A chooses and B goes back.
+
+| Gamepad | With the ball | On defense |
+|---|---|---|
+| Stick or pad | steer whoever has the ball | move your man |
+| A | snap; stop the kicking needle | dive for the tackle |
+| B, X, Y, LB, RB | throw to receiver 1, 2, 3, 4, 5 | B switches to the nearest man |
+
 ## The season
 
 Eight games against eight teams; the best four go to the semifinals, and the

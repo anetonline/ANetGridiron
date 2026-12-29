@@ -27,11 +27,18 @@
 - **A computer coach who pays attention:** call the same play all day and it
   stops working.
 - **HD pictures, music and sounds** in SyncTERM 2.0; 24-bit, 256 and 16 colors
-  everywhere else. Mouse or keys.
+  everywhere else. Keys, mouse or gamepad.
 - **Every play is saved before you see how it ends.** A dropped call loses nothing.
 - One program, nothing else to install. Windows 32- and 64-bit, Linux x86-64,
   Raspberry Pi (ARM64), FreeBSD and macOS. DOOR32.SYS and every other drop file
   [OpenDoors](https://github.com/RealDeuce/OpenDoors) understands.
+
+## What's new in 2.1.0
+
+- **Gamepads**, in the newest SyncTERM 2.0, for the menus and on the field: the
+  stick steers, A snaps and dives, and five buttons throw to the five receivers.
+  See [Playing](docs/PLAYING.md). Thanks to Deuce, SyncTERM's author, for the
+  suggestion.
 
 ## Installing
 
