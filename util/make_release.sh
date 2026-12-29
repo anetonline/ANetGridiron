@@ -4,7 +4,7 @@
 # directory is missing is skipped.  Usage: util/make_release.sh [version]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VER="${1:-2.0.1}"
+VER="${1:-2.0.2}"
 NAME="anetgridiron_v$VER"
 REL="releases/$NAME"
 rm -rf "$REL"
@@ -18,7 +18,7 @@ package() {
     cp "$dir/$bin" "$out/"
     if [ "$strip" != - ] && command -v "$strip" >/dev/null 2>&1; then "$strip" "$out/$bin"; fi
     cp docs/*.md "$out/docs/"
-    cp README.md FILE_ID.DIZ LICENSE THIRD-PARTY.txt anetgridiron.cfg.example "$out/"
+    cp README.md install-xtrn.ini FILE_ID.DIZ LICENSE THIRD-PARTY.txt anetgridiron.cfg.example "$out/"
     cp third_party/OpenDoors/LICENSE "$out/docs/OPENDOORS-LICENSE.txt"
     ( cd "$REL" && case "$ext" in
         tar.gz) tar -czf "$pkg.tar.gz" "$pkg" ;;
