@@ -2,7 +2,6 @@
 
 **Football for BBS systems** - by StingRay, A-Net Online BBS
 
-
 ![The front page](docs/images/title.png)
 
 | | |
