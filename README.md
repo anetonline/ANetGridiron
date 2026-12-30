@@ -32,6 +32,13 @@
   Raspberry Pi (ARM64), FreeBSD and macOS. DOOR32.SYS and every other drop file
   [OpenDoors](https://github.com/RealDeuce/OpenDoors) understands.
 
+## What's new in 2.1.1
+
+- **Windows:** faster for callers. The game no longer draws everything a second time
+  in the window on the BBS computer, so that window stays blank during a call.
+- If the BBS gave the caller's speed as 0 in DOOR32.SYS, the game ran on the BBS
+  computer's own screen and the caller saw nothing. It now goes to the caller.
+
 ## What's new in 2.1.0
 
 - **Gamepads**, in the newest SyncTERM 2.0, for the menus and on the field: the
