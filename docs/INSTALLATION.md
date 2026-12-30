@@ -80,10 +80,12 @@ anetgridiron: {
         cmd: /path/to/anetgridiron/anetgridiron
         args: [ "-D", "{dropFilePath}" ]
         cwd: /path/to/anetgridiron
-        io: socket
+        io: stdio
     }
 }
 ```
+
+It has to be `io: stdio`: with `io: socket`, callers see a blank screen.
 
 ### Other BBS software
 
