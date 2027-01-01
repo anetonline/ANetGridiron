@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | ![A play in HD](docs/images/play.png) | ![The same game in 16 colors](docs/images/play-16.png) |
-| On the field in HD (SyncTERM 2.0) | The same game in 16 colors |
+| On the field in HD (SyncTERM 1.10+, RGTerm) | The same game in 16 colors |
 | ![The chalkboard](docs/images/plays.png) | ![Playing another caller](docs/images/versus.png) |
 | The chalkboard | Against a caller on another BBS |
 
@@ -25,12 +25,21 @@
   settings can help a score.
 - **A computer coach who pays attention:** call the same play all day and it
   stops working.
-- **HD pictures, music and sounds** in SyncTERM 2.0; 24-bit, 256 and 16 colors
+- **HD pictures, music and sounds** in SyncTERM and RGTerm (HD from
+  SyncTERM 1.10, music from 2.0); 24-bit, 256 and 16 colors
   everywhere else. Keys, mouse or gamepad.
 - **Every play is saved before you see how it ends.** A dropped call loses nothing.
 - One program, nothing else to install. Windows 32- and 64-bit, Linux x86-64,
   Raspberry Pi (ARM64), FreeBSD and macOS. DOOR32.SYS and every other drop file
   [OpenDoors](https://github.com/RealDeuce/OpenDoors) understands.
+
+## What's new in 2.1.2
+
+- HD now works in RGTerm too. In SyncTERM 1.10a you can turn it on yourself; Auto
+  stays with 24-bit color there, because moving pictures flicker in HD. SyncTERM 2.0
+  is as it was.
+- On a slow line a caller no longer misses out on HD, sound and music because the
+  terminal's answer came late.
 
 ## What's new in 2.1.1
 

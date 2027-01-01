@@ -43,12 +43,26 @@ Color st_shade(Color c)
 }
 
 int st_hd(void) { return s_hd; }
+/* A macro holds the first part of a command, and the rest follows it as text.
+ * SyncTERM joins the two; RGTerm runs the macro by itself and would print the
+ * rest on the screen.  So only SyncTERM gets macros, and for the others the
+ * first part is kept here and sent each time. */
+static char s_body[64][256];
+static void spell_out(char *b, size_t n)
+{
+    char rest[256];
+    int m = 0, at = 0;
+    if (caps_macros() || sscanf(b, "\x1b[%d*z%n", &m, &at) != 1 || !at || m < 0 || m > 63) return;
+    snprintf(rest, sizeof rest, "%s", b + at);
+    snprintf(b, n, "%s%s", s_body[m], rest);
+}
 static void out(const char *fmt, ...)
 {
-    char b[300];
+    char b[520];
     int n;
     va_list ap;
     va_start(ap, fmt); n = vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
+    if (n > 0 && (size_t)n < sizeof b) { spell_out(b, sizeof b); n = (int)strlen(b); }
     if (n > 0 && (size_t)n < sizeof b && s_len + (size_t)n < sizeof s_frame) { memcpy(s_frame + s_len, b, (size_t)n + 1); s_len += (size_t)n; }
 }
 static int down8(int v) { return v >= 0 ? (v + 4) / 8 : -((-v + 3) / 8); }
@@ -104,6 +118,7 @@ static int macro_of(int what, const HdRect *r, int flip)
     for (i = 0; i < 64; i++) { if (s_macro[i].what == what + 1) { s_macro[i].used = ++s_turn; return i; } if (s_macro[i].used < s_macro[at].used) at = i; }
     s_macro[at].what = what + 1; s_macro[at].used = ++s_turn;
     snprintf(body, sizeof body, APC "P;Paste;B=1;MBUF;%sSX=%d;SY=%d;SW=%d;SH=%d;MX=%d;MY=%d;DX=", flip ? "FX;" : "", r->x, r->y, r->w, r->h, r->x, r->y);
+    if (!caps_macros()) { snprintf(s_body[at], sizeof s_body[at], "%s", body); return at; }
     o = snprintf(b, sizeof b, "\x1bP%d;0;1!z", at);
     for (i = 0; body[i] && o < (int)sizeof b - 4; i++) o += snprintf(b + o, sizeof b - (size_t)o, "%02x", (unsigned char)body[i]);
     snprintf(b + o, sizeof b - (size_t)o, ST);

@@ -10,7 +10,7 @@
 Anything before the program is run as a prefix: tests/play.py arch -x86_64 ./anetgridiron"""
 import atexit, glob, os, re, shutil, socket, subprocess, sys, tempfile, time
 sys.dont_write_bytecode = True
-from caller import Call
+from caller import Call, VER
 
 cmd = sys.argv[1:]
 fast = cmd[:1] == ["--fast"]
@@ -108,10 +108,14 @@ if open(f + ".bad", "rb").read() != d:
     sys.exit("FAILED: the broken save wasn't put aside")
 print("  ok: and the old one is kept, as .bad")
 
-for cell in ((8, 16), (9, 16), (8, 14), (8, 8)):
+for cell in () if VER == b"SyncTERM 1.10a" else ((8, 16), (9, 16), (8, 14), (8, 8)):      # there HD is only for who picks it
     print("HD, %dx%d characters" % cell)
     c = Call(cmd, hd=cell, name="Hd%d%d" % cell); c.front()
-    c.until(lambda: b"QueueMIDI;" in c.raw, 60, "with music")
+    if VER == b"SyncTERM 1.10a":                       # it has no MIDI
+        c.until(lambda: time.sleep(3) or True, 9, "no music, and none sent")
+        if b"QueueMIDI" in c.raw: sys.exit("FAILED: music sent to a SyncTERM 1.10")
+    else:
+        c.until(lambda: b"QueueMIDI;" in c.raw, 60, "with music")
     c.key(b"E"); c.until("YOUR TEAM", 30, "an exhibition"); c.until("Cover 2|Quick slants|HOW HARD", 90, "on to the game", press=b"\r")
     c.until("Cover 2|Quick slants", 90, "the playbook", press=b"\r"); c.key(b"\r")
     c.until(lambda: c.new.count(b"SyncTERM:P;Paste") > 60 or c.new.count(b"*z") > 60, 60, "the players run", press=b" ")

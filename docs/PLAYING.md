@@ -93,3 +93,8 @@ every second and time-out left. One try a day; a new one starts at midnight UTC.
 Best seasons, today's best first game, today's Challenge, Bowls won and games
 won. If your BBS shares scores, all the other BBSes are shown beside yours. There,
 a season counts the first three games of each day.
+
+## HD in SyncTERM 1.10
+
+In SyncTERM 1.10 moving pictures flicker in HD, so Auto stays with 24-bit color
+there. You can still pick HD yourself. SyncTERM 2.0 and RGTerm show it smoothly.
