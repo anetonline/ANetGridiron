@@ -26,7 +26,7 @@ static void name_plate(int x, int team, int ball, int left)
     Color bg = st_shade(rgb_of(t->home)), fg = st_shade(TC_RGB(255, 255, 255));
     char b[24];
     int light = ((t->home >> 16 & 255) * 3 + (t->home >> 8 & 255) * 6 + (t->home & 255)) / 10 > 150;
-    if (left) snprintf(b, sizeof b, " %-13.13s%c", t->name, ball ? 16 : ' '); else snprintf(b, sizeof b, "%c%13.13s ", ball ? 17 : ' ', t->name);
+    if (left) snprintf(b, sizeof b, " %-13.13s%c", t->name, ball ? 0xAF : ' '); else snprintf(b, sizeof b, "%c%13.13s ", ball ? 0xAE : ' ', t->name);
     scr_put2(x, 1, b, light ? st_shade(TC_RGB(0, 0, 0)) : fg, bg);
 }
 void match_scoreboard(const Game *g)

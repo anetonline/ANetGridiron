@@ -15,13 +15,28 @@ static void sane(const Game *g)
     if (g->state == G_SCRIMMAGE) assert(g->down >= 1 && g->down <= 4 && g->need >= 1 && g->need <= 100 - g->ball);
     for (s = 0; s < 2; s++) { for (i = n = 0; i < 5; i++) n += g->q[s][i]; assert(n == g->score[s] - (g->drill ? (s ? g->score[1] - n : 17) : 0) || g->drill); }
 }
-static int play(Game *g) { Report r; int n = 0; while (g->state != G_OVER) { game_auto(g, &r); sane(g); assert(++n < 500); } return n; }
+static int s_last_foul, s_third_td;
+static int play(Game *g)
+{
+    Report r; int n = 0;
+    while (g->state != G_OVER) {
+        Game was = *g;
+        int o = was.poss;
+        game_auto(g, &r); sane(g); assert(++n < 500);
+        if (!strncmp(r.flag, "Pass interference", 17) && (was.quarter == 2 || was.quarter == 4) && g->clock <= 1) { assert(g->quarter == was.quarter && g->state == G_SCRIMMAGE && g->poss == o && g->down == 1 && g->clock == 1); s_last_foul++; }      /* a half can't end on it */
+        if (was.state == G_SCRIMMAGE && was.down == 3 && !strncmp(r.text, "TOUCHDOWN!", 10)) { assert(g->st[o].third == was.st[o].third + 1 && g->st[o].thirdmade == was.st[o].thirdmade + 1); s_third_td++; }
+        assert(g->st[0].thirdmade <= g->st[0].third && g->st[1].thirdmade <= g->st[1].third);
+    }
+    return n;
+}
 int main(void)
 {
     static Coach c, d;
     int i, k, drills = 0, wins = 0;
     Game g, h; Report r;
     for (i = 0; i < 240; i++) { game_new(&g, i % 12, (i + 1 + i / 12 % 11) % 12, i % 3, i % 4 == 0, 1000u + (unsigned)i * 77u); play(&g); if (i % 4 == 0) assert(g.score[0] != g.score[1]); }
+    for (i = 0; i < 4000 && !s_last_foul; i++) { game_new(&g, i % 12, (i + 5) % 12 == i % 12 ? 0 : (i + 5) % 12, i % 3, 0, 900000u + (unsigned)i * 131u); play(&g); }
+    printf("fouls with no time left: %d; touchdowns on third down: %d\n", s_last_foul, s_third_td); assert(s_last_foul && s_third_td);
     /* cut off in the middle of a play: it ends one way, however often it's looked at */
     game_new(&g, 0, 3, 1, 0, 5); for (i = 0; i < 9; i++) game_auto(&g, &r);
     { Sim s; if (game_snap(&g, &s, P_CURLS, D_MAN, 1, &r)) { h = g; game_finish_snapped(&g, &r); game_finish_snapped(&h, &r); assert(!memcmp(&g, &h, sizeof g)); } }

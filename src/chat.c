@@ -127,9 +127,9 @@ static void take_lines(const char *reply)
 }
 
 /* one request.  text: a message to send, or NULL for a poll.  Returns the HTTP status (0 on no reply). */
-static long request(const char *op, const char *text)
+static long request(const char *op, const char *text, const char *event)      /* event: the message's own number: the hub takes it once, however often it is sent */
 {
-    char body[1200], eb[140], ep[80], et[CHAT_TEXT_MAX * 2 + 4], ev[33], sig[65], *reply;
+    char body[1200], eb[140], ep[80], et[CHAT_TEXT_MAX * 2 + 4], sig[65], *reply;
     long st = 0;
     long long seq, cursor;
     int loc;
@@ -148,8 +148,7 @@ static long request(const char *op, const char *text)
                          eb, HUB_GAME, g_session, op, seq, (long long)time(NULL), ep, g_caller, loc ? "chat" : "playing", cursor);
         if (text) {
             if (!hub_json_escape(text, et, sizeof et)) return 0;
-            chat_random_hex(ev, 32, text);
-            n += snprintf(body + n, sizeof body - (size_t)n, ",\"text\":\"%s\",\"event\":\"%s\"", et, ev);
+            n += snprintf(body + n, sizeof body - (size_t)n, ",\"text\":\"%s\",\"event\":\"%s\"", et, event);
         }
         snprintf(body + n, sizeof body - (size_t)n, "}");
     }
@@ -193,27 +192,35 @@ static void *worker(void *arg)
 {
     time_t last = 0;
     (void)arg;
+    char msg[CHAT_TEXT_MAX + 1], event[33];
+    int have = 0, tries = 0;                /* have: a message the hub hasn't got yet */
+    time_t again = 0;
     for (;;) {
-        char msg[CHAT_TEXT_MAX + 1];
-        int have = 0, quit, lobby, wake;
+        int quit, lobby, wake;
         M_LOCK(g_mu);
         quit = g_quit;
         lobby = g_in_lobby;
         wake = g_wake;
         g_wake = 0;
-        if (g_nout) {
+        if (!have && g_nout) {
             snprintf(msg, sizeof msg, "%s", g_out[0]);
             memmove(g_out[0], g_out[1], sizeof g_out[0] * (OUTQ - 1));
             g_nout--;
-            have = 1;
+            have = 1; tries = 0; again = 0;
+            chat_random_hex(event, 32, msg);
         }
         M_UNLOCK(g_mu);
-        if (quit) break;
-        if (have) { request("message", msg); last = time(NULL); continue; }
-        if (wake || time(NULL) - last >= (lobby ? 2 : 15)) { request("poll", NULL); last = time(NULL); }
+        if (quit) { if (have) request("message", msg, event); break; }
+        if (have && time(NULL) >= again) {
+            long st = request("message", msg, event);
+            last = time(NULL);
+            if ((st && st < 500) || ++tries >= 30) have = 0; else again = last + 3;      /* no answer: it's sent again, for a minute and a half or more */
+            continue;
+        }
+        if (wake || time(NULL) - last >= (lobby ? 2 : 15)) { request("poll", NULL, NULL); last = time(NULL); }
         nap(100);
     }
-    request("leave", NULL);
+    request("leave", NULL, NULL);
     M_LOCK(g_mu);
     g_running = 0;
     M_UNLOCK(g_mu);
@@ -382,6 +389,7 @@ int chat_cli(int argc, char *argv[])
 {
     char lines[CHAT_LINES][96];
     int i, n, p, b, c;
+    char ev[33];
     long st;
     if (argc < 2 || strcmp(argv[1], "--chat-test")) return -1;
     if (argc < 3) { printf("Usage: anetgridiron --chat-test \"Player Name\" [message]\n"); return 2; }
@@ -389,7 +397,7 @@ int chat_cli(int argc, char *argv[])
     g_started = 1;
     if (!setup(argv[2])) { printf("No usable %s (or chat is off / the address isn't https).\n", HUB_CONFIG); return 1; }
     printf("Lobby: %s\nBBS:   \"%s\"\n", g_url, g_cfg.bbs);
-    st = argc >= 4 ? request("message", argv[3]) : request("poll", NULL);
+    st = argc >= 4 ? (chat_random_hex(ev, 32, argv[3]), request("message", argv[3], ev)) : request("poll", NULL, NULL);
     chat_counts(&p, &b, &c);
     printf("HTTP %ld  players %d  bbses %d  chatting %d  %s\n", st, p, b, c, g_status);
     if (st != 200 && g_reply_peek[0]) printf("Reply: %s\n", g_reply_peek);
@@ -402,6 +410,6 @@ int chat_cli(int argc, char *argv[])
                "isn't routed to chat_hub.py. Set \"chat_url\" in %s.\n", HUB_CONFIG);
     n = chat_lines(lines, CHAT_LINES, NULL);
     for (i = 0; i < n; i++) printf("%s\n", lines[i]);
-    request("leave", NULL);
+    request("leave", NULL, NULL);
     return st == 200 ? 0 : 1;
 }

@@ -351,12 +351,14 @@ void game_result(Game *g, const Sim *s, Report *r)
             if (g->ball + y > 99) y = 99 - g->ball;
             g->ball += y; g->st[d].flags++; g->st[d].flagyards += y; g->down = 1; g->need = within(10, 1, 100 - g->ball); st->firsts++; r->first = 1; g->running = 0;
             snprintf(r->flag, sizeof r->flag, "Pass interference, %s: %d yard%s and a first down!", them, y, y == 1 ? "" : "s"); snprintf(r->text, sizeof r->text, "%s never had a chance to catch it.", to);
-            if (g->clock <= 0 && !ot) quarter_over(g, r);
+            if (g->clock <= 0 && !ot) {                                    /* a half can't end on the defense's foul: one more play */
+                if (g->quarter == 2 || g->quarter == 4) { g->clock = 1; r->quarter_end = 0; } else quarter_over(g, r);
+            }
             return;
         }
     }
     r->gain = gain;
-    if (g->down == 3) { st->third++; }
+    if (g->down == 3) { st->third++; if (p->kind == R_TD && !p->side) st->thirdmade++; }
     if (p->tackler >= 11) { g->man[d][p->tackler].tackles++; if (p->sack) g->man[d][p->tackler].sacks++; }
     if (p->picked && p->carrier >= 11) g->man[d][p->carrier].picks++;
     if (p->sack) { st->sacks++; st->passyards += gain; r->sack = 1; }
