@@ -194,6 +194,7 @@ int main(int argc, char *argv[])
     od_set_statusline(STATUS_NONE);
     config_load();
     { NamesHooks h = { "ANetGridiron", name_used, name_moved }; names_choose(&h, g_name, sizeof g_name); }
+    if (coach_load(&g_coach, g_name) < 0) { od_printf("\r\nYour season can't be opened right now; it's safe. Please try again in a moment.\r\n"); od_exit(0, FALSE); return 0; }
     od_control.od_before_exit = before_exit;
     prefs_load(g_name);
     term_init();
@@ -204,7 +205,6 @@ int main(int argc, char *argv[])
     snd_start();
     hub_spawn_sync();
     chat_start(g_name);
-    coach_load(&g_coach, g_name);
     front();
     if (term_online()) { ui_forget(); snd_music(MUS_NONE); scr_clear(ATTR(GRAY, BLACK)); scr_center(11, "Thanks for playing ANetGridiron!", ATTR(YELLOW, BLACK)); scr_flush(); term_sleep(700); scr_clear(ATTR(GRAY, BLACK)); scr_flush(); }
     bulletins();

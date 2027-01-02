@@ -53,12 +53,12 @@ static void path_of(const char *name, char *out, size_t n)
     snprintf(out, n, DIR_ "/%08x%08x.dat", (unsigned)h, (unsigned)h2);
 }
 static uint32_t sum_of(const Coach *c) { const unsigned char *p = (const unsigned char *)c; uint32_t h = 2166136261u; size_t i; for (i = 0; i < sizeof *c; i++) h = (h ^ p[i]) * 16777619u; return h; }
-static int read_file(const char *path, Coach *c)
+static int read_file(const char *path, Coach *c)           /* -1: there but it can't be opened */
 {
     uint32_t h = 0;
-    FILE *f = fopen(path, "rb");
     int ok;
-    if (!f) return 0;
+    FILE *f = open_kept_as(path, "rb", &ok);
+    if (!f) return ok ? -1 : 0;
     ok = fread(c, sizeof *c, 1, f) == 1 && fread(&h, 4, 1, f) == 1; fclose(f);
     c->name[63] = 0;
     return ok && !memcmp(c->magic, MAGIC, 8) && c->size == (int)sizeof *c && h == sum_of(c) && c->team >= -1 && c->team < TEAMS;
@@ -89,24 +89,25 @@ int coach_load(Coach *c, const char *name)
 {
     char p[100], bak[120];
     path_of(name, p, sizeof p); snprintf(bak, sizeof bak, "%s.bak", p);
-    if (read_file(p, c)) { drill_day(c); return 1; }
-    { FILE *f = fopen(p, "rb"); if (f) { char bad[120]; fclose(f); snprintf(bad, sizeof bad, "%s.bad", p); replace_file(p, bad); } }        /* there, but not readable: put aside, never written over */
-    if (read_file(bak, c)) { drill_day(c); return 1; }
+    { int r = read_file(p, c); if (r < 0) return -1; if (r) { drill_day(c); return 1; } }
+    { FILE *f = fopen(p, "rb"); if (f) { char bad[120]; fclose(f); snprintf(bad, sizeof bad, "%s.bad", p); remove(bad); rename(p, bad); } }        /* there, but not readable: put aside, never written over */
+    if (read_file(bak, c) == 1) { drill_day(c); return 1; }
     memset(c, 0, sizeof *c); memcpy(c->magic, MAGIC, 8); c->size = (int)sizeof *c; snprintf(c->name, sizeof c->name, "%s", name); c->team = -1; c->champion = -1;
     drill_day(c);
     return 0;
 }
-int coach_exists(const char *name) { char p[100]; FILE *f; path_of(name, p, sizeof p); f = fopen(p, "rb"); if (f) fclose(f); return f != NULL; }
+int coach_exists(const char *name) { char p[100]; int bad; FILE *f; path_of(name, p, sizeof p); f = open_kept_as(p, "rb", &bad); if (f) fclose(f); return f || bad; }
 int coach_save(Coach *c)
 {
     static Coach there;
     char p[100];
     void *l;
-    int ok = 0;
+    int ok = 0, r;
     make_dir("data"); make_dir(DIR_); path_of(c->name, p, sizeof p);
     l = lock_file(DIR_ "/lock");
     if (!l) return 0;
-    if (!read_file(p, &there) || there.revision == c->revision) { c->revision++; ok = write_file(p, c); if (!ok) c->revision--; }
+    r = read_file(p, &there);
+    if (!r || (r > 0 && there.revision == c->revision)) { c->revision++; ok = write_file(p, c); if (!ok) c->revision--; }
     unlock_file(l);
     return ok;
 }
@@ -115,7 +116,7 @@ void coach_rename(const char *from, const char *to)
     static Coach c;
     char a[100], b[100];
     path_of(from, a, sizeof a); path_of(to, b, sizeof b);
-    if (!strcmp(a, b) || !read_file(a, &c)) return;
+    if (!strcmp(a, b) || read_file(a, &c) != 1) return;
     snprintf(c.name, sizeof c.name, "%s", to);
     if (write_file(b, &c)) remove(a);
 }

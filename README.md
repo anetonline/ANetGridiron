@@ -33,6 +33,23 @@
   Raspberry Pi (ARM64), FreeBSD and macOS. DOOR32.SYS and every other drop file
   [OpenDoors](https://github.com/RealDeuce/OpenDoors) understands.
 
+## What's new in 2.1.3
+
+- **Wildcat! edition**: ANetGridiron can now run on Wildcat! Interactive Net Server
+  too, in a terminal and in a web browser. Thanks to Scott Labrecque (Gnickel), Eat
+  My Shorts!BBS, who made it. It's `anetgridiron_v2.1.1w_wildcat.zip` on the
+  releases page.
+- Pass interference with no time left on the clock gives the offense one more play.
+- Touchdowns on third down count in the third-down numbers.
+- A chat message that didn't get through is sent again.
+- The arrow that shows who has the ball is back.
+- If the list of players can't be read, the game says so and asks to try again,
+  instead of taking the caller for somebody new.
+- A file that can't be read for a moment (a backup, a virus scanner, another node)
+  is tried again, and never replaced by an empty one. Players, scores and settings
+  stay as they were.
+- `THIRD-PARTY.txt` now lists everything built into the program.
+
 ## What's new in 2.1.2
 
 - HD now works in RGTerm too. In SyncTERM 1.10a you can turn it on yourself; Auto
